@@ -70,7 +70,18 @@ install -d -m 700 ~/.config/appointment-watch
 HEADED=yes BROWSER_PATH=/usr/bin/google-chrome xvfb-run -a -s '-screen 0 1480x1140x24 -nolisten tcp' node src/main.mjs check
 ```
 
-Для системной установки с отдельными службами вместо пользовательского таймера используются `appointment-watch-login.service`, `appointment-watch-check.service`, `appointment-watch.service` и `appointment-watch.timer`. Проверка и вход всегда работают с запретом отправки. Ежедневный запуск считывает `BOOKING_ENABLED` из `/opt/appointment-watch/settings`. Для этого варианта проверяйте состояние через `systemctl status appointment-watch.timer` и `journalctl -u appointment-watch.service`. Для остановки используйте `systemctl disable --now appointment-watch.timer`. Не запускайте одновременно системный и пользовательский таймеры.
+### Постоянная сессия на сервере
+
+При проверке после закрытия Chrome сайт снова потребовал вход. В развёрнутом варианте один процесс браузера остаётся открытым на виртуальном экране. Не закрывайте его при отключении удалённого просмотра. Службы обращаются к этому браузеру через сокет в закрытом каталоге пользователя. Для этого варианта нужны Linux и Node.js 24.
+
+| Системная служба | Команда и назначение |
+|---|---|
+| appointment-watch-login.service | `node src/session.mjs serve` под Xvfb с постоянным профилем. При завершении сеанса или перезагрузке сервера может потребоваться повторный вход. |
+| appointment-watch-check.service | `node src/session.mjs check` для проверки расписания. Отправка записи всегда запрещена. |
+| appointment-watch.service | `node src/session.mjs daily` для задачи на 14:00 МСК. Только в этом режиме учитывается `BOOKING_ENABLED=yes` в файле `/opt/appointment-watch/settings`. |
+| appointment-watch.timer | Запускает ежедневную службу в 13:58 МСК. После подтверждения записи файл `confirmed` блокирует повторные запуски. |
+
+Все процессы запускаются от одного выделенного пользователя. Только процесс serve открывает профиль. Команда `node src/session.mjs status` проверяет текущую страницу, а доступ к расписанию подтверждается только успешным выполнением check. Повторный запуск во время текущей проверки отклоняется. Для проверки таймера используйте `systemctl status appointment-watch.timer`, для результата — `journalctl -u appointment-watch.service` и файл last-status. Для остановки используйте `systemctl disable --now appointment-watch.timer`. Не запускайте одновременно системный и пользовательский таймеры.
 
 ## Тестирование
 
