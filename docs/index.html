@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore appointment scheduling with fictional data. A Node.js and Playwright case study by rub1kub.">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+  <title>Appointment Watch · Demo</title>
+  <link rel="icon" href="data:,">
+  <style>* {box-sizing:border-box}
+:root {font:16px/1.45 'Segoe UI',-apple-system,BlinkMacSystemFont,Arial,sans-serif;color:#14203b;background:#f3f5fa;--indigo:#4647d4;--slate:#55647c;--rule:#e1e6f0}
+body,h1,h2,p {margin:0}
+button,a {font:inherit;color:inherit;text-decoration:none}
+button {border:0;background:none;cursor:pointer;padding:0}
+a:hover,button:hover {color:var(--indigo)}
+:focus-visible,input:focus-visible + .switch {outline:3px solid #e6a432;outline-offset:3px}
+.wrap {width:min(1060px,92%);margin:auto}
+header {background:white;border-bottom:1px solid var(--rule)}
+.bar,.brand,.nav,.line,footer,.output,.kicker,label,.steps>div {display:flex;align-items:center}
+.bar,footer,.line,.output {justify-content:space-between}
+.bar {height:75px}
+.brand {gap:12px;font-size:21px;letter-spacing:-.7px}
+.nav {gap:20px;font-size:14px;font-weight:600}
+#lang {border:1px solid #d5dbe7;padding:5px 10px;border-radius:8px;font-size:13px}
+.source span {font-size:17px}
+.intro {margin:36px 0 28px}
+.kicker {color:var(--indigo);text-transform:uppercase;font-size:12px;font-weight:700;letter-spacing:1.55px;gap:8px}
+.kicker i {display:block;width:8px;height:8px;border-radius:50%;background:#5756ee;box-shadow:0 0 0 4px #e4e6ff;margin-left:4px}
+h1 {font-size:clamp(32px,4.2vw,48px);letter-spacing:-.042em;line-height:1.14;margin:10px 0}
+.intro p {font-size:17px;color:var(--slate)}
+.grid {display:grid;grid-template-columns:1.2fr 1fr;gap:22px}
+section {padding:28px 30px;border-radius:24px;box-shadow:0 7px 24px #17294508}
+.left {background:white;border:1px solid var(--rule)}
+h2 {font-size:20px;letter-spacing:-.4px}
+#reset {font-size:14px;font-weight:600;color:var(--indigo)}
+#reset:hover,footer a:hover {text-decoration:underline}
+.days,.slots {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.days {margin:21px 0 16px}
+.days button {color:var(--slate);border-radius:11px;padding:10px 2px;font-weight:600;font-size:14px;border:1px solid var(--rule)}
+.days button:hover {background:#f1f3fe}
+.days [aria-pressed=true],.days [aria-pressed=true]:hover {background:#4749db;color:white;border-color:#4749db}
+.slot {text-align:center;padding:11px 1px;border-radius:12px;background:#f5f7fb;border:1px solid transparent;display:flex;flex-direction:column;justify-content:center;min-height:74px}
+.slot b {font-size:20px;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.slot span {font-size:13px;color:var(--slate)}
+.slot.off b {text-decoration:line-through;text-decoration-thickness:1px;color:#77849c}
+.slot.best {background:#def9f0;color:#006953;border-color:#7fd5ba}
+.slot.best span {color:inherit;font-weight:600}
+.slot.invalid {background:#fff1df;color:#8f4e00;border-color:#f6cb90}
+.slot.invalid span {color:inherit}
+.settings {border-top:1px solid var(--rule);margin-top:22px;padding-top:18px}
+label {position:relative;cursor:pointer;gap:12px;font-size:15px;font-weight:500}
+label+label {margin-top:14px}
+input {position:absolute;width:1px;height:1px;opacity:0}
+.switch {width:38px;height:22px;border-radius:15px;background:#c4ccda;flex-shrink:0;padding:3px}
+.switch:after {content:"";display:block;width:16px;height:16px;border-radius:50%;background:white;box-shadow:0 1px 3px #16234238}
+input:checked+.switch {background:#484adb}
+input:checked+.switch:after {margin-left:16px}
+.result {background:radial-gradient(ellipse at 115% 15%,#2b416d,transparent 58%),#121f38;color:white;display:flex;flex-direction:column}
+#pill {font-size:12px;font-weight:600;letter-spacing:.25px;background:#174647;color:#89f3ce;border-radius:20px;padding:5px 12px}
+.result.blocked #pill {background:#433846;color:#ffcc87}
+.output {flex:1;min-height:150px;padding:18px 0;gap:6px}
+#pick {display:block;font-size:clamp(52px,6.6vw,78px);font-weight:600;line-height:1.1;letter-spacing:-.055em;font-variant-numeric:tabular-nums}
+#when {font-size:15px;color:#c5d0e7;margin-top:8px}
+#clock {flex-shrink:0}
+.steps {border-top:1px solid #354560;padding-top:20px}
+.steps>div {gap:13px;font-size:15px;line-height:1.35;min-height:34px}
+.steps>div+div {margin-top:11px}
+.steps i {font:600 13px/25px 'Segoe UI',Arial,sans-serif;background:#263b60;color:#d0ddff;width:25px;flex-shrink:0;text-align:center;border-radius:50%}
+.steps div:last-child i {background:#174647;color:#89f3ce}
+.blocked .steps div:last-child i {background:#433846;color:#ffcc87}
+footer {gap:14px;color:var(--slate);font-size:14px;padding:22px 4px 34px}
+footer a {color:var(--indigo);font-weight:600;flex-shrink:0}
+@media(max-width:900px){.grid{grid-template-columns:1fr;gap:16px}.wrap{max-width:620px}.intro{margin:24px 0}footer{flex-wrap:wrap}}
+@media(max-width:520px){.bar{height:64px}.brand{font-size:17px;gap:7px}.brand svg{width:30px}.nav{gap:10px;font-size:13px}.source span{display:none}#lang{padding:4px 7px}section{padding:20px 16px;border-radius:18px}.days,.slots{gap:6px}.days button{font-size:12px}.slot span{font-size:11px}.slot b{font-size:18px}.slot{min-height:65px}label,.intro p,.steps>div{font-size:14px}.intro{margin:22px 0}.output{min-height:130px}#clock{width:84px}#when{font-size:13px}h2{font-size:18px}footer{font-size:13px}}
+</style>
+</head>
+<body>
+  <header><div class="wrap bar">
+    <strong class="brand">
+      <svg width="37" height="37" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <rect width="40" height="40" rx="12" fill="#4849db"/>
+        <g stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="11" width="22" height="20" rx="4"/><path d="M15 8v6m10-6v6M9 17h22m-15 7 3 3 6-6"/></g>
+      </svg>Appointment Watch
+    </strong>
+    <div class="nav"><button id="lang">EN</button>
+    <a class="source" href="https://github.com/rub1kub/appointment-watch" target="_blank" rel="noopener">GitHub <span>↗</span></a></div>
+  </div></header>
+  <main class="wrap">
+    <div class="intro">
+      <div class="kicker"><i></i><span id="demo"></span></div>
+      <h1 id="title"></h1>
+      <p id="subtitle"></p>
+    </div>
+    <div class="grid">
+      <section class="left">
+        <div class="line"><h2 id="schedule"></h2><button id="reset"></button></div>
+        <div class="days" id="days" role="group"></div>
+        <div class="slots" id="slots"></div>
+        <div class="settings">
+          <label><input id="conflict" type="checkbox" checked><span class="switch"></span><span id="other"></span></label>
+          <label><input id="paid" type="checkbox"><span class="switch"></span><span id="changed"></span></label>
+        </div>
+      </section>
+      <section class="result" aria-live="polite" aria-atomic="true">
+        <div class="line"><h2 id="decision"></h2><span id="pill"></span></div>
+        <div class="output">
+          <div><strong id="pick"></strong><p id="when"></p></div>
+          <svg id="clock" width="108" height="108" viewBox="-54 -54 108 108" aria-hidden="true"></svg>
+        </div>
+        <div class="steps" id="steps"></div>
+      </section>
+    </div>
+    <footer><span id="privacy"></span><a id="rules" href="https://github.com/rub1kub/appointment-watch/blob/main/src/rules.mjs" target="_blank" rel="noopener"></a></footer>
+  </main>
+  <script type="module">export const specialty = 'Травматология и ортопедия';
+export const branch = 'Поликлиника №1, стационар';
+export const street = /Московская,\s*(?:д\.\s*)?96(?![\dа-яa-z/])/iu;
+export function clinic(s) {
+  return /(?:^|\s)Краснодар,/iu.test(s) && street.test(s);
+}
+export function local(now = new Date()) {
+  const d = new Date(now.getTime() + 3 * 3600000);
+  return d.toISOString().slice(0, 16);
+}
+export function allowed(day, time, now = new Date(), visits = []) {
+  if (!/^\d{4}-\d\d-\d\d$/.test(day) || !/^(?:0[89]|1[0-3]):[0-5]\d$|^14:00$/.test(time)) return false;
+  const dt = new Date(day + 'T00:00:00Z');
+  if (Number.isNaN(+dt) || dt.toISOString().slice(0,10) !== day || [0,6].includes(dt.getUTCDay())) return false;
+  const md = day.slice(5);
+  if (md === '12-31' || md <= '01-10') return false;
+  const start = Date.parse(day + 'T' + time + ':00+03:00');
+  return start > now.getTime() && visits.every(v => Math.abs(v.start - start) >= 60 * 60000);
+}
+export function readVisit({date, name, place}) {
+  const m = date.match(/^(\d\d)\.(\d\d)\.(\d{4}),.*?(\d\d:\d\d)/);
+  if (!m || !name || !place) throw Error('records-unverified');
+  const start = Date.parse(m[3] + '-' + m[2] + '-' + m[1] + 'T' + m[4] + ':00+03:00');
+  if (!Number.isFinite(start)) throw Error('records-unverified');
+  return {start, target: /травматолог|ортопед/i.test(name) && clinic(place)};
+}
+const months = ['янв','фев','мар','апр','ма','июн','июл','авг','сен','окт','ноя','дек'];
+export function matchesLabel(label, day) {
+  const [,mm,dd] = day.split('-');
+  const m = label.trim().toLowerCase().match(/^(\d{1,2})\s+([а-яё]+)\.?$/u);
+  return !!m && Number(m[1]) === Number(dd) && m[2].startsWith(months[Number(mm)-1]);
+}
+export function parseDate(s) {
+  if (!/^\d{8}$/.test(s)) throw Error('bad-date');
+  return [s.slice(0,4),s.slice(4,6),s.slice(6)].join('-');
+}
+export function verifyReview(lines, slot) {
+  const fields = lines.map(x => x.trim()).filter(Boolean);
+  const field = key => fields.filter(x => x === key).length === 1 ? fields[fields.indexOf(key)+1] : '';
+  const [date, time] = (field('Дата и время приема') || '').split(/,\s*/);
+  return field('Тип записи') === 'ОМС' && field('Специальность') === specialty &&
+    field('Врач') === slot.doctor && clinic(field('Клиника') || '') &&
+    field('Клиника').startsWith(branch + ',') && time === slot.time && matchesLabel(date, slot.day);
+}
+export function openDays(data) {
+  if (!data.success || !Array.isArray(data.data)) throw Error('schedule-invalid');
+  const days = [];
+  for (const row of data.data) {
+    if (+row.filial !== 6001 || row.depname !== specialty || !row.dname || !Array.isArray(row.intervals))
+      throw Error('schedule-mismatch');
+    for (const x of row.intervals) {
+      if (x.isAvailable === true && x.isFree === true)
+        days.push({doctor: row.dname, code: String(row.dcode), day: parseDate(x.workDate)});
+    }
+  }
+  return days;
+}
+export function freeTimes(data, target) {
+  if (!data.success || !Array.isArray(data.data)) throw Error('intervals-invalid');
+  const key = target.day.replaceAll('-', '');
+  return data.data.flatMap(x => x.workdates).flatMap(w => w[key] ?? [])
+    .filter(x => +x.filial === 6001 && String(x.dcode) === target.code)
+    .flatMap(row => row.intervals).filter(i => i.isFree === true).map(i => i.time.split('-')[0]).sort();
+}
+
+// The build inlines src/rules.mjs. Only synthetic schedule data enters this page.
+const byId = id => document.getElementById(id);
+const reference = new Date('2026-12-30T12:00:00+03:00');
+const dates = ['2027-01-13','2027-01-16','2027-01-07'];
+const times = ['08:40','09:20','10:20','11:00','14:00','14:20'];
+let en = location.hash === '#en';
+let selected = 0;
+const t = (ru, english) => en ? english : ru;
+const put = (id, value) => { byId(id).textContent = value; };
+
+function dial(time) {
+  const marks = Array.from({length:60}, (_,i) =>
+    '<path transform="rotate('+i*6+')" d="M0 -48V-'+(i%5 ? 46 : 41)+'" stroke="'+
+    (i%5 ? '#5d7499' : '#c1d1ee')+'" stroke-width="'+(i%5 ? 1 : 2)+'"/>');
+  if (time) {
+    const [hour,minute] = time.split(':').map(Number);
+    for (const [degrees,length] of [[hour*30+minute/2,24],[minute*6,36]]) {
+      marks.push('<path transform="rotate('+degrees+')" d="M0 0V-'+length+
+        '" stroke="#82f5ca" stroke-width="3.5" stroke-linecap="round"/>');
+    }
+    marks.push('<circle r="4" fill="#82f5ca"/>');
+  } else marks.push('<path d="M-12 0H12" stroke="#ffcc87" stroke-width="4" stroke-linecap="round"/>');
+  byId('clock').innerHTML = marks.join('');
+}
+
+function render() {
+  document.documentElement.lang = en ? 'en' : 'ru';
+  put('lang',t('EN','RU'));
+  put('demo',t('Интерактивное демо','Interactive demo'));
+  put('title',t('Как сервис выбирает талон','How the scheduler picks a slot'));
+  put('subtitle',t('Выберите день или измените условия. Подходят будни с 08:00 до 14:00 по Москве.',
+    'Try a different day or change the booking details. Weekdays only, 08:00–14:00 Moscow time.'));
+  put('schedule',t('Расписание','Schedule'));
+  put('reset',t('Сбросить','Reset'));
+  put('other',t('Уже есть другой приём в 09:00','Another visit starts at 09:00'));
+  put('changed',t('В форме указан платный приём','Review shows a paid visit'));
+  put('decision',t('Решение','Decision'));
+  put('privacy',t('Данные вымышлены. Демо не обращается в клинику и не создаёт записей.',
+    'Synthetic data only. This demo cannot contact a clinic or make a booking.'));
+  put('rules',t('Правила в коде ↗','View the rules ↗'));
+  const day = dates[selected];
+  const labels = t(['Ср, 13 янв.','Сб, 16 янв.','Чт, 7 янв.'],['Wed, Jan 13','Sat, Jan 16','Thu, Jan 7']);
+  byId('days').setAttribute('aria-label',t('День приёма','Day of visit'));
+  const controls = byId('days');
+  labels.forEach((text,i)=>{
+    const button = controls.children[i] || controls.appendChild(document.createElement('button'));
+    button.textContent = text;
+    button.setAttribute('aria-pressed',String(i===selected));
+    button.onclick = () => {selected=i;render();};
+  });
+  const key = day.replaceAll('-','');
+  const doctor = 'Demo';
+  const [target] = openDays({success:true,data:[{dcode:42,dname:doctor,filial:6001,depname:specialty,
+    freeCount:0,intervals:[{workDate:key,isAvailable:true,isFree:true}]}]});
+  const intervals = times.map((time,i)=>({time,isFree:i!==0}));
+  const free = freeTimes({success:true,data:[{workdates:[{[key]:[{filial:6001,dcode:42,intervals}]}]}]},target);
+  const visits = byId('conflict').checked ? [{start:Date.parse(day+'T09:00:00+03:00')}] : [];
+  const eligible = free.filter(time=>allowed(day,time,reference,visits));
+  const pick = eligible[0];
+  const paid = byId('paid').checked;
+  const dd = day.slice(-2);
+  const ok = pick && verifyReview(['Клиника',branch+', г. Краснодар, ул. Московская, 96',
+    'Специальность',specialty,'Врач',doctor,'Тип записи',paid?'Платно':'ОМС',
+    'Дата и время приема',Number(dd)+' января, '+pick],{doctor,day,time:pick});
+  const closed = selected===1?t('Выходной','Weekend'):t('Каникулы','Holiday');
+  byId('slots').replaceChildren(...times.map(time=>{
+    let label = t('Подходит','Eligible'), state = '';
+    if (!free.includes(time)) {label=t('Занято','Taken');state='off';}
+    else if (!eligible.includes(time)) {
+      state='off';
+      label=selected!==0?closed:time>'14:00'?t('Поздно','Too late'):t('Конфликт','Conflict');
+    } else if (time===pick) {
+      label=ok?t('Выбрано','Selected'):t('Платно','Paid');
+      state=ok?'best':'invalid';
+    }
+    const box=document.createElement('div');
+    box.className='slot '+state;
+    box.innerHTML='<b>'+time+'</b><span>'+label+'</span>';
+    return box;
+  }));
+  document.querySelector('.result').classList.toggle('blocked',!ok);
+  put('pill',ok?t('Подходит','Eligible'):t('Стоп','Blocked'));
+  put('pick',ok?pick:'—');
+  put('when',ok?t('13 января 2027 · ОМС','13 January 2027 · Public insurance'):
+    pick?t('Изменился тип оплаты','Payment type changed'):closed);
+  dial(ok ? pick : null);
+  const reasoning = [
+    t('Счётчик показал 0. В расписании 5 свободных мест.','The counter says 0. The schedule has 5 openings.'),
+    pick?t('После проверки времени осталось '+eligible.length+' из 5.','Time filters kept '+eligible.length+' of 5 openings.'):
+      selected===1?t('16 января — суббота.','January 16 falls on a Saturday.'):
+      t('7 января входит в период с 31 декабря по 10 января.','January 7 falls inside the Dec 31–Jan 10 exclusion.'),
+    ok?t('Первое подходящее время. В форме указано ОМС.','Earliest match. Public insurance verified.'):
+      pick?t('Время подходит, но платный приём запрещён.','The time works, but the visit would cost money.'):
+      t('Нет подходящих талонов на этот день.','No eligible slots on this date.')
+  ];
+  byId('steps').replaceChildren(...reasoning.map((line,i)=>{
+    const row=document.createElement('div');
+    row.innerHTML='<i>'+(i<2?i+1:ok?'✓':'×')+'</i><span>'+line+'</span>';
+    return row;
+  }));
+}
+
+byId('lang').onclick=()=>{en=!en;history.replaceState(null,'',en?'#en':'#ru');render();};
+for (const id of ['conflict','paid']) byId(id).onchange=render;
+byId('reset').onclick=()=>{
+  selected=0;
+  byId('conflict').checked=true;
+  byId('paid').checked=false;
+  render();
+};
+render();
+</script>
+</body>
+</html>
