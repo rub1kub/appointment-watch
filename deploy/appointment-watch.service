@@ -1,0 +1,12 @@
+[Unit]
+Description=Appointment availability check
+ConditionPathExists=!%h/.local/state/appointment-watch/confirmed
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/appointment-watch
+Environment=BOOKING_ENABLED=no
+EnvironmentFile=-%h/.config/appointment-watch/settings
+ExecStart=/usr/bin/node src/main.mjs daily
+TimeoutStartSec=12min
+UMask=0077

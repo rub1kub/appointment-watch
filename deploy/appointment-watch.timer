@@ -1,0 +1,12 @@
+[Unit]
+Description=Prepare a daily appointment check in Moscow time
+
+[Timer]
+OnCalendar=*-*-* 13:58:00 Europe/Moscow
+AccuracySec=1s
+RandomizedDelaySec=0
+Persistent=false
+Unit=appointment-watch.service
+
+[Install]
+WantedBy=timers.target

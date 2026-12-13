@@ -1,0 +1,13 @@
+*
+!/.gitignore
+!/README.md
+!/package.json
+!/package-lock.json
+!/src/
+!/src/*.mjs
+!/test/
+!/test/*.mjs
+!/deploy/
+!/deploy/*.service
+!/deploy/*.timer
+!/deploy/*.sh
