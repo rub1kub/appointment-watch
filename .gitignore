@@ -11,14 +11,3 @@
 !/deploy/*.service
 !/deploy/*.timer
 !/deploy/*.sh
-!/README.en.md
-!/demo/
-!/demo/*.mjs
-!/demo/*.css
-!/demo/*.html
-!/docs/
-!/docs/index.html
-!/docs/.nojekyll
-!/assets/
-!/assets/preview*.png
-!/OPERATIONS.md

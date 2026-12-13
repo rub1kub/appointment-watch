@@ -1,13 +1,10 @@
 {
   "name": "appointment-watch",
-  "description": "Self-hosted appointment scheduling with availability checks and duplicate protection",
-  "repository": "github:rub1kub/appointment-watch",
   "version": "1.0.0",
   "private": true,
   "type": "module",
   "engines": { "node": ">=22" },
   "scripts": {
-    "demo": "node demo/build.mjs",
     "test": "node --test",
     "login": "node src/main.mjs login",
     "check": "node src/main.mjs check",
