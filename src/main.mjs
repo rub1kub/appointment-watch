@@ -26,7 +26,9 @@ async function run() {
   if (mode === 'daily' && (Date.now() < target-3*60000 || Date.now() >= target+10*60000))
     throw Error('outside-run-window');
   const context = await chromium.launchPersistentContext(join(state,'browser'), {
-    headless: mode !== 'login', serviceWorkers:'block', chromiumSandbox:true, acceptDownloads:false,
+    headless: mode !== 'login' && process.env.HEADED !== 'yes',
+    executablePath: process.env.BROWSER_PATH || undefined,
+    serviceWorkers:'block', chromiumSandbox:true, acceptDownloads:false,
     timezoneId:'Europe/Moscow', locale:'ru-RU', viewport:{width:1440,height:1000}
   });
   let armed = false;
@@ -42,22 +44,27 @@ async function run() {
       await route.continue();
     });
     if (mode === 'login') {
-      await page.goto(origin);
+      await page.goto(origin,{waitUntil:'domcontentloaded'});
       console.log('Войдите вручную. Закройте окно браузера после появления личного кабинета.');
+      const finish = async () => { await context.close().catch(()=>{}); };
+      process.once('SIGUSR2',finish);
       await context.waitForEvent('close',{timeout:0});
       return;
     }
+    await status('checking-records');
     const visits = await records(page);
     if (visits.some(v=>v.target && v.start>Date.now())) {
       if (booking) await fs.writeFile(done,'existing\n');
       return status('existing');
     }
     if (await exists(lock)) throw Error('verify-pending');
+    await status('checking-clinic');
     await prepare(page);
     if (mode === 'daily') {
       await delay(Math.max(0,target-Date.now()));
       if (!inWindow()) throw Error('outside-run-window');
     }
+    await status('checking-schedule');
     const days = await search(page);
     const slot = await candidate(page,days,visits);
     if (!slot) return status('no-match');
