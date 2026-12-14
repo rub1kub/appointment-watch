@@ -1,0 +1,10 @@
+[Unit]
+Description=One-off Codex check on @DATE@ at 13:58 Moscow
+[Timer]
+OnCalendar=@DATE@ 13:58:00 Europe/Moscow
+AccuracySec=1s
+RandomizedDelaySec=0
+Persistent=false
+Unit=appointment-watch-codex.service
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,24 @@
+[Unit]
+Description=Codex supervision of the one scheduled run on @DATE@
+After=network-online.target
+Wants=network-online.target
+[Service]
+Type=oneshot
+UMask=0077
+WorkingDirectory=/opt/appointment-watch/supervisor
+Environment=TZ=Europe/Moscow
+User=@USER@
+Environment=WATCH_DATE=@DATE@
+StateDirectory=appointment-watch-supervisor
+StateDirectoryMode=0700
+Environment=PATH=/opt/appointment-watch/node/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/python3 -I -B /opt/appointment-watch/supervisor/watch.py
+TimeoutStartSec=16min
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=@HOME@/.codex
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LimitCORE=0

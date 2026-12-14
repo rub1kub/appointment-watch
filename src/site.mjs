@@ -9,12 +9,33 @@ const ensure = (ok, msg) => { if (!ok) throw Error(msg); };
 const onSite = page => ensure(new URL(page.url()).origin === origin, 'login-required');
 
 export async function records(page) {
+  // Retry only the read-only list, before any choice or reservation.
+  for (let attempt=1; attempt<=3; attempt++) {
+    try { return await readVisits(page); }
+    catch (err) {
+      if (await button(page,'Войти через Госуслуги').isVisible().catch(()=>false))
+        throw Error('login-required');
+      const transient = err.name==='TimeoutError' || err.message==='records-timeout' ||
+        /net::ERR_(?:TIMED_OUT|CONNECTION_TIMED_OUT|CONNECTION_RESET|NETWORK_CHANGED|CONNECTION_CLOSED)/.test(err.message);
+      if (!transient) throw err;
+      if (attempt===3) throw Error('records-timeout');
+      console.log('retrying-records');
+      await new Promise(resolve=>setTimeout(resolve,attempt*4000));
+    }
+  }
+}
+
+async function readVisits(page) {
   const listed = page.waitForResponse(r => r.url().split('?')[0] === sdk + '/records/list',
-    {timeout:30000}).catch(() => null);
-  await page.goto(origin + '/profile/records', {waitUntil:'domcontentloaded'});
+    {timeout:50000}).catch(() => null);
+  const link = page.locator('a[href="/profile/records"]:visible').first();
+  if (page.url() !== origin + '/profile/records' && new URL(page.url()).origin === origin && await link.isVisible())
+    await link.click();
+  else await page.goto(origin + '/profile/records', {waitUntil:'domcontentloaded'});
   const response = await listed;
   onSite(page);
-  ensure(response?.ok() && new URL(page.url()).pathname === '/profile/records', 'login-or-records');
+  ensure(response && ![502,503,504].includes(response.status()),'records-timeout');
+  ensure(response.ok() && new URL(page.url()).pathname === '/profile/records', 'login-or-records');
   await response.finished();
   const cards = page.locator('main .profile-cards .card:visible');
   const empty = page.getByText(/нет (предстоящих )?записей|у вас пока нет записей/i);
@@ -30,7 +51,9 @@ export async function records(page) {
 }
 
 export async function prepare(page) {
-  await page.goto(origin + '/profile', {waitUntil:'domcontentloaded'});
+  const home=page.locator('a[href="/profile"]:visible').first();
+  if (new URL(page.url()).origin === origin && await home.isVisible()) await home.click();
+  else await page.goto(origin + '/profile', {waitUntil:'domcontentloaded'});
   const main = page.locator('main');
   await main.getByRole('link',{name:/^Приём в клинике/}).click();
   onSite(page);

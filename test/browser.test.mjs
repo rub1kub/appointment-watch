@@ -23,7 +23,7 @@ test('Offline browser simulation from profile to confirmation and duplicate lock
   const dir=await fs.mkdtemp(join(tmpdir(),'mock-appointment-'));
   t.after(()=>fs.rm(dir,{recursive:true,force:true}));
   const context=await browser.newContext({serviceWorkers:'block'});
-  let sent=0;
+  let sent=0, listAttempts=0;
   const page=await context.newPage();
   page.setDefaultTimeout(4000);
   const html='<main></main><script>const main=document.querySelector("main");'+
@@ -51,6 +51,8 @@ test('Offline browser simulation from profile to confirmation and duplicate lock
     const url=new URL(route.request().url());
     if (url.origin===origin) return route.fulfill({contentType:'text/html; charset=utf-8',body:html});
     if (url.origin!==sdk) return route.abort();
+    if (url.pathname==='/records/list' && ++listAttempts===1)
+      return route.fulfill({status:503,headers:{'access-control-allow-origin':'*'},json:{success:false}});
     let data=[];
     if(url.pathname.endsWith('/schedule')) data=[{filial:6001,depname:specialty,dname:doctor,dcode:42,freeCount:0,
       intervals:[{workDate:key,isAvailable:true,isFree:true}]}];
@@ -60,6 +62,8 @@ test('Offline browser simulation from profile to confirmation and duplicate lock
     return route.fulfill({headers:{'access-control-allow-origin':'*'},json:{success:true,data}});
   });
   const visits=await records(page);
+  assert.equal(listAttempts,2);
+  assert.equal(sent,0);
   await prepare(page);
   const slot=await candidate(page,await search(page),visits);
   assert.equal(slot.time,'14:00');

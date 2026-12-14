@@ -11,3 +11,6 @@
 !/deploy/*.service
 !/deploy/*.timer
 !/deploy/*.sh
+!/deploy/supervisor/
+!/deploy/supervisor/watch.py
+!/deploy/supervisor/*.in

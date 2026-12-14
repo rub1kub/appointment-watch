@@ -4,7 +4,7 @@ import {homedir} from 'node:os';
 import {join} from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
 import {local} from './rules.mjs';
-import {origin,records,prepare,search,candidate,review,submit} from './site.mjs';
+import {origin,records,prepare,search,candidate,review,submit} from './site.mjs?records-v2';
 
 process.umask(0o077);
 const state = join(homedir(),'.local','state','appointment-watch');
@@ -42,6 +42,7 @@ export async function runJob(mode,shared,enabled=false) {
   try {
     const page = context.pages()[0] || await context.newPage();
     page.setDefaultTimeout(20000);
+    page.setDefaultNavigationTimeout(45000);
     await context.route('**/api/reservation/reserve**',guard);
     if (mode === 'login') {
       await page.goto(origin,{waitUntil:'domcontentloaded'});
